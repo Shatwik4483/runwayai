@@ -111,11 +111,28 @@ names such as `D00`, `D40`, `pothole`, `crack`); unknown classes are dropped
 and listed by `/v1/model`. Any other model can be added by subclassing
 `runway_cv.detectors.BaseDefectDetector`.
 
-## Hosting
+## Hosting (Phase 10)
 
-Any Python host that keeps a process warm works (the migration plan suggests
-Modal; a GPU is optional). Vercel Functions cannot host it because PyTorch and
-Ultralytics exceed the bundle limit. Deployment is Phase 10.
+Production runs on **Modal**: `modal deploy ml/deploy/modal_app.py` (see the
+module docstring and `docs/phase10-deployment-demonstration.md`). Weights live
+on the `runwayai-weights` Modal volume, secrets in the `runwayai-inference`
+Modal secret, and the app defaults to `INFERENCE_MODE=yolo`. Vercel Functions
+cannot host it because PyTorch and Ultralytics exceed the bundle limit.
+
+Any other Python host that keeps a process warm also works. Weights are
+git-ignored, so either copy them to `YOLO_MODEL_PATH` or let the service
+download them at startup:
+
+| Variable | Purpose |
+|---|---|
+| `YOLO_MODEL_SHA256` | pin the released weights (from `release.json`); a file with another hash is never loaded |
+| `YOLO_MODEL_URL` | https URL to download the weights from when `YOLO_MODEL_PATH` is missing (requires `YOLO_MODEL_SHA256`) |
+| `YOLO_MODEL_METADATA_URL` / `YOLO_MODEL_METADATA_SHA256` | the `.pt.json` sidecar (model version, tuned thresholds) |
+| `YOLO_MODEL_MAX_MB` / `YOLO_MODEL_DOWNLOAD_TIMEOUT_S` | download limits (default 500 MB / 300 s) |
+
+With `INFERENCE_MODE=yolo` a failed download or hash check stops the service
+from starting; with `auto` it falls back to the labelled demo detector and
+reports the reason in `/v1/model` warnings.
 
 ## Phase 4: accuracy settings travel with every result
 

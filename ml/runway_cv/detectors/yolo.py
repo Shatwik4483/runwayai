@@ -88,7 +88,7 @@ class YoloDefectDetector(BaseDefectDetector):
                 from ultralytics import YOLO  # noqa: PLC0415 (lazy, heavy import)
             except ImportError as exc:
                 raise DetectorUnavailableError(
-                    "ultralytics is not installed; pip install -r ml/requirements-yolo.txt"
+                    "ultralytics is not installed; pip install -r ml/requirements.txt"
                 ) from exc
             model = YOLO(str(self.weights_path))
             self._version = read_model_version(self.weights_path)

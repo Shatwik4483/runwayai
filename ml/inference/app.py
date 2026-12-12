@@ -34,6 +34,7 @@ from runway_cv.schemas import DetectionResult
 
 from .fetch import ImageFetchError, fetch_image
 from .settings import ServiceSettings
+from .weights import WeightsError, WeightsSource, ensure_weights
 
 log = logging.getLogger("runwayai.inference")
 
@@ -58,10 +59,32 @@ class CompareRequest(BaseModel):
     method: str = Field(default="auto")
 
 
+def _prepare_weights(det_settings: DetectorSettings, source: WeightsSource | None) -> None:
+    """Download / verify pinned weights (Phase 10). Never loads a file that fails its hash."""
+    src = source or WeightsSource.from_env(det_settings.weights_path)
+    try:
+        notes, warnings = ensure_weights(src)
+    except WeightsError as exc:
+        if det_settings.mode == "yolo":
+            log.error("Pinned weights check failed: %s", exc)
+            raise DetectorUnavailableError(str(exc)) from exc
+        msg = f"Pinned weights check failed ({exc}); running in labelled DEMO mode"
+        log.warning(msg)
+        det_settings.mode = "demo"
+        det_settings.load_warnings.append(msg)
+        return
+    for note in notes:
+        log.info(note)
+    for warning in warnings:
+        log.warning(warning)
+        det_settings.load_warnings.append(warning)
+
+
 def create_app(
     service_settings: ServiceSettings | None = None,
     detector_settings: DetectorSettings | None = None,
     detector=None,
+    weights_source: WeightsSource | None = None,
 ) -> FastAPI:
     svc = service_settings or ServiceSettings.from_env()
     det_settings = detector_settings or DetectorSettings.from_env()
@@ -71,6 +94,8 @@ def create_app(
         if detector is not None:
             app.state.detector = detector
         else:
+            if det_settings.mode != "demo":
+                _prepare_weights(det_settings, weights_source)
             try:
                 app.state.detector = build_detector(det_settings)
             except DetectorUnavailableError:

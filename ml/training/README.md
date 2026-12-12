@@ -71,6 +71,19 @@ Writes `runway_defect_yolo_test_report.json` with overall and per-class
 precision, recall, F1, mAP@0.5, mAP@0.5:0.95 and per-image latency. These are
 dataset metrics, not proof of field performance on real runways.
 
+## Release the final weights (Phase 10)
+
+```powershell
+python ml\training\release_model.py --dataset-licenses "<dataset>: <licence>" --min-map50 0.40 --min-recall fod=0.80
+```
+
+Refuses to release without the sidecar, a test-split report newer than the
+training run, a category for every class, the metric gates and a dataset
+licence note. Writes `ml/models/release/<model_version>/` with `release.json`
+(SHA-256 of every file, metrics, classes, dataset hash, git commit) and
+`release.env` (`YOLO_MODEL_SHA256` etc. for the inference host). Then follow
+`docs/phase10-deployment-demonstration.md`, step 3.
+
 ## Optional: ONNX export for CPU-only hosting
 
 ```powershell
