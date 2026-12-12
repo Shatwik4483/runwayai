@@ -25,7 +25,7 @@ file_size_limit = "25MiB"
 [auth]
 enabled = true
 site_url = "http://localhost:5173"
-additional_redirect_urls = ["https://*.vercel.app", "http://localhost:5173/**"]
+additional_redirect_urls = ["https://*.vercel.app/**", "http://localhost:5173/**"]
 jwt_expiry = 3600
 enable_signup = true
 

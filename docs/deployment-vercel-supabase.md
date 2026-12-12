@@ -21,7 +21,7 @@
    - **Storage Buckets (Private):** `inspection-originals`, `inspection-annotated`, `inspection-reports`.
 4. Under **Authentication -> URL Configuration**:
    - Set **Site URL** to your Vercel production URL (or `http://localhost:5173` during local dev).
-   - Add **Redirect URLs**: `https://*.vercel.app/**` and `http://localhost:5173/**` (required for password recovery and email confirmation redirects).
+   - Add **Redirect URLs**: `https://*.vercel.app/**` and `http://localhost:5173/**` (required for password recovery and email confirmation redirects). For production, prefer your exact domain (`https://<your-app>.vercel.app/**`) over the wildcard.
 
 ---
 
@@ -44,7 +44,8 @@
 - `SUPABASE_BUCKET_ORIGINALS=inspection-originals`
 - `SUPABASE_BUCKET_ANNOTATED=inspection-annotated`
 - `SUPABASE_BUCKET_REPORTS=inspection-reports`
-- `AI_INFERENCE_MODE=demo` *(switch to `yolo` once external inference service is deployed in Phase 3+)*
+- `APP_ENV=production` *(enables the production checks in `GET /api/v1/health/ready`)*
+- `AI_INFERENCE_MODE=demo` *(switch to `yolo` once the inference service serves released weights, Phase 10)*
 - `AI_INFERENCE_SERVICE_URL` *(URL of independent YOLO inference host)*
 - `AI_INFERENCE_API_KEY`
 - `CORS_ORIGINS` *(comma-separated allowed origins)*
@@ -57,4 +58,20 @@
 
 ## 3. Independent AI Inference Service (Phase 3+)
 
-Vercel Python serverless functions have a 250 MB deployment size limit and short execution timeouts. Therefore, `ml/inference/` (PyTorch + Ultralytics YOLO + OpenCV) runs as an independent service on a dedicated compute host (GPU/CPU VM, Modal, RunPod, Railway, or Hugging Face Spaces) and communicates with the Vercel FastAPI backend via signed Supabase image URLs.
+Vercel Python functions have a 500 MB bundle limit and short execution timeouts, and PyTorch + Ultralytics do not fit. Therefore, `ml/inference/` (PyTorch + Ultralytics YOLO + OpenCV) runs as an independent service and communicates with the Vercel FastAPI backend via short-lived signed Supabase image URLs.
+
+The supported host is **Modal** (`ml/deploy/modal_app.py`, CPU or GPU, no Dockerfile). Any other Python host that keeps a process warm also works: run `uvicorn inference.app:app` from `ml/` and provide the weights with `YOLO_MODEL_URL` + `YOLO_MODEL_SHA256`.
+
+---
+
+## 4. Production Go-Live (Phase 10)
+
+Step-by-step production runbook (final weights release, separate Supabase production project, first admin, Modal deployment, Vercel variables, smoke test, scheduled monitoring) and the go-live checklist: [phase10-deployment-demonstration.md](phase10-deployment-demonstration.md).
+
+After every production deploy:
+
+```powershell
+python scripts\smoke_test.py --app-url https://<your-app>.vercel.app --inference-url https://<modal-url> --expect-yolo
+```
+
+`GET /api/v1/health/ready` returns `ready`, `degraded` (e.g. demo mode) or `not_ready` (HTTP 503) with every check listed.

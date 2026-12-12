@@ -47,12 +47,23 @@ RunwayAI is a cloud-native, AI-powered airport runway inspection platform built 
    - Backend tests: `cd backend && .\.venv\Scripts\python.exe -m pytest -v`
    - ML tests: `cd ml && .\.venv\Scripts\python.exe -m pytest -v`
    - Frontend tests & build: `cd frontend && npm.cmd run test && npm.cmd run build`
+   - The same checks run in GitHub Actions on every push and pull request (`.github/workflows/ci.yml`).
+
+## Production Deployment
+
+Vercel (frontend + API) + Supabase (production project) + the inference service on Modal, with
+a pinned model release and a post-deploy smoke test. Follow
+[docs/phase10-deployment-demonstration.md](docs/phase10-deployment-demonstration.md); then check:
+
+```powershell
+python scripts\smoke_test.py --app-url https://<your-app>.vercel.app --inference-url https://<modal-url> --expect-yolo
+```
 
 ---
 
 ## Development Status
 
-Current milestone: **Phase 9 Completed — Testing & Optimization** (Phases 3–4 run in labelled demo mode until trained YOLO weights exist)  
+Current milestone: **Phase 10 — Deployment & Demonstration** (deployment tooling complete; detection runs in labelled demo mode until the final trained YOLO weights are released and deployed)  
 See [docs/phase-tracker.md](docs/phase-tracker.md) for the 10-phase roadmap.
 
 ---
@@ -63,6 +74,8 @@ See [docs/phase-tracker.md](docs/phase-tracker.md) for the 10-phase roadmap.
 - [Research & ML Strategy](docs/research-and-ml-strategy.md)
 - [UI & Design System Wireframes](docs/ui-design-plan.md)
 - [Vercel + Supabase Setup & Deployment Guide](docs/deployment-vercel-supabase.md)
+- [Phase 10 Production Runbook & Go-Live Checklist](docs/phase10-deployment-demonstration.md)
+- [Final Demonstration Script](docs/demo-script.md) · [Final Presentation Outline](docs/final-presentation.md)
 - [Development Phase Tracker](docs/phase-tracker.md)
 - [Inference Service](ml/inference/README.md) · [YOLO Training & Evaluation](ml/training/README.md)
 - [Third-Party Notices](THIRD_PARTY_NOTICES.md)
