@@ -17,6 +17,7 @@ import type {
   ManualDefectInput,
   Profile,
   QualitySummary,
+  ReadinessStatus,
   ReassessResult,
   ReviewStatus,
   Runway,
@@ -76,8 +77,18 @@ async function apiRequest<T>(
   return (await response.json()) as T
 }
 
+/** Readiness answers 503 with a full body when a check fails, so read it either way. */
+async function getReadiness(): Promise<ReadinessStatus> {
+  const response = await fetch(`${API_BASE}/health/ready`)
+  if (response.status !== 200 && response.status !== 503) {
+    throw new Error(`Readiness check failed (${response.status})`)
+  }
+  return (await response.json()) as ReadinessStatus
+}
+
 export const api = {
   getHealth: () => apiRequest<HealthStatus>('/health', {}, false),
+  getReadiness,
 
   getMe: () => apiRequest<Profile>('/auth/me'),
   updateMe: (fullName: string) =>

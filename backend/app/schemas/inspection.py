@@ -151,6 +151,28 @@ class InspectionDetailOut(InspectionOut):
     images: List[InspectionImageOut] = Field(default_factory=list)
 
 
+class ReadinessCheck(BaseModel):
+    name: str
+    status: Literal["pass", "warn", "fail"]
+    detail: str
+
+
+class InferenceServiceStatus(BaseModel):
+    inference_mode: Optional[str] = None
+    model_version: Optional[str] = None
+    service_version: Optional[str] = None
+    demo: bool = False
+
+
+class ReadinessOut(BaseModel):
+    status: Literal["ready", "degraded", "not_ready"]
+    environment: str
+    ai_inference_mode: str
+    inference_service: Optional[InferenceServiceStatus] = None
+    checks: List[ReadinessCheck]
+    timestamp: datetime
+
+
 class HealthOut(BaseModel):
     status: str
     app_name: str

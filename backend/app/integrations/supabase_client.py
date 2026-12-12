@@ -89,6 +89,43 @@ class SupabaseGateway:
         return resp.json()
 
     # ------------------------------------------------------------------
+    # Readiness (Phase 10)
+    # ------------------------------------------------------------------
+    async def probe_tables(self, tables: List[str], timeout_s: float = 5.0) -> Dict[str, Optional[str]]:
+        """Check that each table answers a 1-row PostgREST select with the anon key.
+
+        Returns ``{table: None}`` when reachable, else ``{table: "<error>"}``. RLS may
+        hide every row; an empty 200 answer still proves the project is up and the
+        migration that created the table was applied. The query also counts as
+        database activity, which keeps a Supabase Free project from pausing.
+        """
+        self._require_configured()
+        api_key = self.settings.supabase_anon_key or self.settings.supabase_service_role_key
+        headers = {"apikey": api_key, "Authorization": f"Bearer {api_key}"}
+        results: Dict[str, Optional[str]] = {}
+        async with httpx.AsyncClient(timeout=timeout_s) as client:
+            for table in tables:
+                try:
+                    resp = await client.get(
+                        f"{self.base_url}/rest/v1/{table}",
+                        headers=headers,
+                        params={"select": "id", "limit": "1"},
+                    )
+                except httpx.HTTPError as exc:
+                    results[table] = f"unreachable ({exc.__class__.__name__})"
+                    continue
+                if resp.status_code >= 400:
+                    detail = ""
+                    try:
+                        detail = resp.json().get("message") or ""
+                    except Exception:
+                        pass
+                    results[table] = f"HTTP {resp.status_code} {detail}".strip()
+                else:
+                    results[table] = None
+        return results
+
+    # ------------------------------------------------------------------
     # Profiles
     # ------------------------------------------------------------------
     async def get_profile(self, user_id: str, user_token: str) -> Optional[Dict[str, Any]]:

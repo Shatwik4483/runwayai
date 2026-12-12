@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { AirportRunwaySelects } from '../components/AirfieldFilterBar'
 import { CategoryFilter, applyFilter, defaultFilter } from '../components/CategoryFilter'
+import { DeploymentReadiness } from '../components/DeploymentReadiness'
 import { DemoBanner } from '../components/DetectionOverlay'
 import { SeverityBadge, severityFootnote } from '../components/SeverityBadge'
 import { RoleBadge, StatusBadge } from '../components/StatusBadge'
@@ -127,5 +128,62 @@ describe('AirfieldFilterBar & Status/Role badges', () => {
     )
     expect(screen.getByText('researcher')).toBeInTheDocument()
     expect(screen.getByText('analyzed')).toBeInTheDocument()
+  })
+})
+
+describe('DeploymentReadiness (Phase 10)', () => {
+  const base = {
+    environment: 'production',
+    ai_inference_mode: 'yolo',
+    timestamp: '2026-12-12T08:00:00Z',
+  }
+
+  it('shows each check and the loaded model', () => {
+    render(
+      <DeploymentReadiness
+        readiness={{
+          ...base,
+          status: 'ready',
+          inference_service: {
+            inference_mode: 'yolo',
+            model_version: 'yolo11n-640-20261210',
+            service_version: '0.4.0',
+            demo: false,
+          },
+          checks: [
+            { name: 'supabase_reachable', status: 'pass', detail: 'tables answered' },
+            { name: 'inference_reachable', status: 'pass', detail: 'model loaded' },
+          ],
+        }}
+      />,
+    )
+    expect(screen.getByTestId('readiness-overall')).toHaveTextContent('Ready')
+    expect(screen.getByText(/yolo11n-640-20261210/)).toBeInTheDocument()
+    expect(screen.getByText('supabase_reachable')).toBeInTheDocument()
+  })
+
+  it('flags demo mode and failures honestly', () => {
+    const onRefresh = vi.fn()
+    render(
+      <DeploymentReadiness
+        onRefresh={onRefresh}
+        readiness={{
+          ...base,
+          status: 'not_ready',
+          inference_service: { inference_mode: 'demo', model_version: null, service_version: null, demo: true },
+          checks: [{ name: 'inference_reachable', status: 'fail', detail: 'every analysis would be rejected' }],
+        }}
+      />,
+    )
+    expect(screen.getByTestId('readiness-overall')).toHaveTextContent('Not ready')
+    expect(screen.getByText(/no trained weights/)).toBeInTheDocument()
+    expect(screen.getByText('FAIL')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /re-run readiness/i }))
+    expect(onRefresh).toHaveBeenCalledOnce()
+  })
+
+  it('shows the error when the API is unreachable', () => {
+    render(<DeploymentReadiness readiness={null} error="Readiness check failed (500)" />)
+    expect(screen.getByText('Readiness check failed (500)')).toBeInTheDocument()
   })
 })

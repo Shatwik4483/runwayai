@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react'
 import { CheckCircle2, Cpu, KeyRound, Save, ShieldCheck } from 'lucide-react'
 
+import { DeploymentReadiness } from '../components/DeploymentReadiness'
 import { RoleBadge } from '../components/StatusBadge'
 import { useAuth } from '../hooks/useAuth'
 import { api } from '../services/api'
-import type { HealthStatus, Profile, UserRole } from '../types/api'
+import type { HealthStatus, Profile, ReadinessStatus, UserRole } from '../types/api'
 
 const ROLES: UserRole[] = ['inspector', 'researcher', 'viewer', 'admin']
 
@@ -13,6 +14,9 @@ export function SettingsPage() {
   const [fullName, setFullName] = useState(profile?.full_name ?? '')
   const [newPassword, setNewPassword] = useState('')
   const [health, setHealth] = useState<HealthStatus | null>(null)
+  const [readiness, setReadiness] = useState<ReadinessStatus | null>(null)
+  const [readinessError, setReadinessError] = useState<string | null>(null)
+  const [readinessLoading, setReadinessLoading] = useState(false)
   const [users, setUsers] = useState<Profile[]>([])
   const [busyUserId, setBusyUserId] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -27,6 +31,23 @@ export function SettingsPage() {
       .getHealth()
       .then(setHealth)
       .catch(() => setHealth(null))
+  }, [])
+
+  const loadReadiness = () => {
+    setReadinessLoading(true)
+    setReadinessError(null)
+    api
+      .getReadiness()
+      .then(setReadiness)
+      .catch((err: unknown) => {
+        setReadiness(null)
+        setReadinessError(err instanceof Error ? err.message : 'Readiness checks unavailable')
+      })
+      .finally(() => setReadinessLoading(false))
+  }
+
+  useEffect(() => {
+    loadReadiness()
   }, [])
 
   useEffect(() => {
@@ -199,6 +220,13 @@ export function SettingsPage() {
               </p>
             )}
           </div>
+
+          <DeploymentReadiness
+            readiness={readiness}
+            error={readinessError}
+            loading={readinessLoading}
+            onRefresh={loadReadiness}
+          />
         </div>
       </div>
 

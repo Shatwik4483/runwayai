@@ -337,6 +337,28 @@ export interface HealthStatus {
   timestamp: string
 }
 
+export type ReadinessCheckStatus = 'pass' | 'warn' | 'fail'
+
+export interface ReadinessCheck {
+  name: string
+  status: ReadinessCheckStatus
+  detail: string
+}
+
+export interface ReadinessStatus {
+  status: 'ready' | 'degraded' | 'not_ready'
+  environment: string
+  ai_inference_mode: string
+  inference_service: {
+    inference_mode: string | null
+    model_version: string | null
+    service_version: string | null
+    demo: boolean
+  } | null
+  checks: ReadinessCheck[]
+  timestamp: string
+}
+
 export type AlignmentStatus = 'aligned' | 'uncertain' | 'unreliable' | 'unavailable'
 export type ProgressionStatus = 'worsened' | 'stable' | 'improved'
 

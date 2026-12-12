@@ -24,6 +24,27 @@ class InferenceClient:
     def is_configured(self) -> bool:
         return bool(self.base_url)
 
+    async def health(self, timeout_s: float = 8.0) -> Dict[str, Any]:
+        """The service's public ``GET /health`` (mode and model version, no secrets)."""
+        if not self.is_configured:
+            raise UpstreamError("AI inference service is not configured", status_code=503)
+        try:
+            async with httpx.AsyncClient(timeout=timeout_s) as client:
+                resp = await client.get(f"{self.base_url}/health")
+        except httpx.TimeoutException as exc:
+            raise UpstreamError("AI inference service timed out", status_code=504) from exc
+        except httpx.HTTPError as exc:
+            raise UpstreamError(f"AI inference service unreachable: {exc.__class__.__name__}", status_code=502) from exc
+        if resp.status_code >= 400:
+            raise UpstreamError(f"AI inference health check failed ({resp.status_code})", status_code=502)
+        try:
+            body = resp.json()
+        except ValueError as exc:
+            raise UpstreamError("AI inference health check returned non-JSON", status_code=502) from exc
+        if not isinstance(body, dict):
+            raise UpstreamError("AI inference health check returned an unexpected body", status_code=502)
+        return body
+
     async def detect(self, image_url: str, *, return_annotated: bool = True) -> Dict[str, Any]:
         if not self.is_configured:
             raise UpstreamError(

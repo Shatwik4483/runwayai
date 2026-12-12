@@ -45,6 +45,11 @@ class InMemorySupabaseGateway:
         self.comparisons: Dict[str, Dict[str, Any]] = {}
         self.reports: Dict[str, Dict[str, Any]] = {}
         self.defect_updates = 0
+        # Phase 10 readiness probe: table name -> error message (None = reachable).
+        self.table_probe_errors: Dict[str, Optional[str]] = {}
+
+    async def probe_tables(self, tables: List[str], timeout_s: float = 5.0) -> Dict[str, Optional[str]]:
+        return {t: self.table_probe_errors.get(t) for t in tables}
 
     async def get_profile(self, user_id: str, _user_token: str) -> Optional[Dict[str, Any]]:
         return self.profiles.get(user_id)
@@ -526,10 +531,23 @@ class FakeInferenceClient:
         self.extra_detections: List[Dict[str, Any]] = []
         self.compare_response: Optional[Dict[str, Any]] = None
         self.configured: bool = True
+        self.health_error: Optional[Exception] = None
+        self.model_version: Optional[str] = None
 
     @property
     def is_configured(self) -> bool:
         return self.configured
+
+    async def health(self, timeout_s: float = 8.0) -> Dict[str, Any]:
+        if self.health_error is not None:
+            raise self.health_error
+        return {
+            "status": "ok",
+            "service_version": "test",
+            "inference_mode": self.mode,
+            "model_version": self.model_version,
+            "demo": self.mode == "demo",
+        }
 
     async def compare(
         self,
